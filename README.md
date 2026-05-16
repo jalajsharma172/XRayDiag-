@@ -68,16 +68,20 @@ pip install -r requirements.txt
 ```
 
 ### 3. Download the Dataset
-The dataset is too large to host on GitHub. 
-1. Go to Kaggle and search for **Chest X-Ray Images (Pneumonia)**.
-2. Download the ZIP file.
-3. Extract the contents so that your folder structure looks like this:
+The dataset is too large to host on GitHub.
+
+📂 **Dataset:** [Chest X-Ray Images (Pneumonia) — Kaggle](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
+
+![Dataset Overview](./public/database.png)
+
+1. Visit the [Kaggle dataset page](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia) and download the ZIP file.
+2. Extract the contents so that your folder structure looks like this:
    ```text
    medical-ai/
    └── chest_xray/
-       ├── train/
-       ├── val/
-       └── test/
+       ├── train/    (5,216 images)
+       ├── val/      (16 images)
+       └── test/     (624 images)
    ```
 
 ## ⚙️ Usage
