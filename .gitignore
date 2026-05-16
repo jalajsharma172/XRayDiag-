@@ -1,0 +1,12 @@
+# Ignore Python cache
+__pycache__/
+*.pyc
+
+# Ignore Dataset (Too large for Git)
+chest_xray/
+dataset/
+
+# Ignore Trained Models (Often exceed GitHub size limits)
+model/
+*.h5
+*.keras
