@@ -1,6 +1,8 @@
-# Medical AI: Chest X-Ray Pneumonia Classifier
+# AI-Assisted Chest X-Ray Triage System
 
-An AI-powered image classification model built with TensorFlow and Keras that detects Pneumonia from Chest X-Ray images. This project utilizes Transfer Learning via MobileNetV2 to achieve rapid, high-accuracy detection.
+An AI-powered medical imaging system designed to assist radiology workflows by detecting pneumonia-related abnormalities in Chest X-Ray scans using deep learning.
+
+The project leverages transfer learning with MobileNetV2 to enable fast and efficient screening, helping prioritize high-risk cases for faster clinical review.
 
 ## 🚀 Features
 - **Transfer Learning**: Uses MobileNetV2 for efficient feature extraction.
@@ -10,11 +12,42 @@ An AI-powered image classification model built with TensorFlow and Keras that de
 
 ## 📊 Model Accuracy
 
-![Accuracy](Accuracy.png)
+![Accuracy](./public/Accuracy.png)
 
 - **Test Accuracy:** ~85.58%
 - **Training Accuracy:** ~96.15% (after 5 epochs)
 - **Architecture:** MobileNetV2 (Transfer Learning)
+
+## Clinical Motivation
+
+Radiologists often process large volumes of chest X-rays daily, making rapid triage and prioritization critical in detecting pneumonia and other thoracic abnormalities.
+
+This project explores how AI-assisted screening can support radiology workflows by:
+- reducing manual screening time
+- prioritizing high-risk scans
+- improving diagnostic efficiency
+- enabling faster clinical response
+
+## System Workflow
+
+1. Upload Chest X-Ray Image
+2. Preprocess and normalize image
+3. MobileNetV2 extracts image features
+4. Classification layer predicts abnormality
+5. Prediction confidence generated
+6. Results returned for clinical review
+
+## 🔬 Technical Deep Dive
+
+For a detailed breakdown of the ML/AI tools and engineering decisions behind this project, see the full **[Technical Analysis](TECHNICAL_ANALYSIS.md)**, which covers:
+
+| Topic | What You'll Learn |
+|---|---|
+| **MobileNetV2** | Why this architecture was chosen over VGG16/ResNet — lightweight, edge-deployable, fast inference |
+| **Transfer Learning** | How pre-trained ImageNet weights are reused to achieve high accuracy with limited medical data |
+| **Data Augmentation** | Techniques used (rotation, zoom, flip, normalization) to prevent overfitting on a small dataset |
+| **Inference Scripts** | Why building prediction, evaluation, and batch testing scripts elevates this from a notebook experiment to a software project |
+| **Model Architecture** | Full layer-by-layer breakdown of the classification pipeline |
 
 ## 📦 Installation Guide
 
