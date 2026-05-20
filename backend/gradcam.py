@@ -106,36 +106,57 @@ def generate_gradcam(model, img_array, original_img, output_path):
     # Resize heatmap to match original image size
     heatmap_resized = cv2.resize(heatmap, (original_cv.shape[1], original_cv.shape[0]))
     
-    # Threshold heatmap to remove weak activations (noise)
-    # Only keep the top ~30% of activations (strongest regions)
-    heatmap_resized[heatmap_resized < 178] = 0
+    # PRIORITY 1: Adaptive Thresholding
+    # Keep only the top 15% relative to THIS specific image's highest activation for DenseNet
+    max_val = np.max(heatmap_resized)
+    threshold_val = max_val * 0.85
+    heatmap_resized[heatmap_resized < threshold_val] = 0
     
     # Apply colormap
     jet = cv2.applyColorMap(heatmap_resized, cv2.COLORMAP_JET)
     
     # Superimpose the heatmap using a mask where heatmap > 0
-    # This prevents the non-activated regions from turning dark blue
     mask = heatmap_resized > 0
     mask_3d = np.repeat(mask[:, :, np.newaxis], 3, axis=2)
     
     blended = cv2.addWeighted(original_cv, 0.6, jet, 0.4, 0)
     superimposed_img = np.where(mask_3d, blended, original_cv)
     
-    # Add bounding boxes/contours for highly activated regions
-    _, thresh = cv2.threshold(heatmap_resized, 200, 255, cv2.THRESH_BINARY)
+    # Convert heatmap to a strict binary image for contours
+    core_threshold = int(max_val * 0.85)
+    _, thresh = cv2.threshold(heatmap_resized, core_threshold, 255, cv2.THRESH_BINARY)
+    
+    # PRIORITY 2: Gaussian Blur before contour detection
+    blurred_thresh = cv2.GaussianBlur(thresh, (9, 9), 0)
+    
+    # Morphological closing to group adjacent dense activations common in DenseNet
+    kernel = np.ones((11,11), np.uint8)
+    closed_thresh = cv2.morphologyEx(blurred_thresh, cv2.MORPH_CLOSE, kernel)
     
     # Find contours
-    contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(closed_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     
-    # Draw bounding boxes and text
-    for cnt in contours:
-        # Ignore small regions
-        if cv2.contourArea(cnt) > 500:
+    # Sort contours by area descending
+    contours = sorted(contours, key=cv2.contourArea, reverse=True)
+    
+    # PRIORITY 5: Limit boxes to top 1 largest region temporarily
+    for cnt in contours[:1]:
+        # PRIORITY 3: Contour area filtering
+        # Ignore small regions (noise) that DenseNet might output as stray features
+        if cv2.contourArea(cnt) > 1000:
             x, y, w, h = cv2.boundingRect(cnt)
+            
+            # PRIORITY 4: Bounding Box Padding
+            padding = 10
+            x_pad = max(0, x - padding)
+            y_pad = max(0, y - padding)
+            w_pad = min(original_cv.shape[1] - x_pad, w + 2*padding)
+            h_pad = min(original_cv.shape[0] - y_pad, h + 2*padding)
+            
             # Draw red bounding box
-            cv2.rectangle(superimposed_img, (x, y), (x+w, y+h), (0, 0, 255), 2)
+            cv2.rectangle(superimposed_img, (x_pad, y_pad), (x_pad+w_pad, y_pad+h_pad), (0, 0, 255), 2)
             # Add label
-            cv2.putText(superimposed_img, "Suspicious Region", (x, max(15, y-10)), 
+            cv2.putText(superimposed_img, "Suspicious Region", (x_pad, max(15, y_pad-10)), 
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2, cv2.LINE_AA)
 
     cv2.imwrite(output_path, superimposed_img)

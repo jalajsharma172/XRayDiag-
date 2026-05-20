@@ -24,7 +24,7 @@ def apply_clahe(img):
     gray = cv2.cvtColor(img_uint8, cv2.COLOR_RGB2GRAY)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     equalized = clahe.apply(gray)
-    # Convert back to RGB because MobileNetV2 expects 3 channels
+    # Convert back to RGB because DenseNet121 expects 3 channels
     img_rgb = cv2.cvtColor(equalized, cv2.COLOR_GRAY2RGB)
     return img_rgb.astype(np.float32)
 
@@ -59,7 +59,7 @@ val_data = val_datagen.flow_from_directory(
 )
 
 # 3. Model Architecture
-base_model = tf.keras.applications.MobileNetV2(
+base_model = tf.keras.applications.DenseNet121(
     input_shape=(224, 224, 3),
     include_top=False,
     weights='imagenet'
@@ -73,9 +73,9 @@ model = tf.keras.Sequential([
     base_model,
     GlobalAveragePooling2D(),
     BatchNormalization(), # Stabilizes outputs from the base model
-    Dense(128, activation='relu', kernel_regularizer=l2(0.01)), # L2 regularization prevents extreme weights
+    Dense(256, activation='relu', kernel_regularizer=l2(0.01)), # L2 regularization prevents extreme weights (DenseNet works well with slightly wider head)
     BatchNormalization(),
-    Dropout(0.5), # High dropout to prevent relying on shortcuts
+    Dropout(0.6), # Increased dropout to further prevent shortcut learning on Normal images
     Dense(1, activation='sigmoid')
 ])
 
@@ -97,8 +97,9 @@ class_weights = dict(enumerate(weights))
 print(f"Computed Class Weights to handle imbalance: {class_weights}")
 
 # 5. Callbacks for Stability
+# We save this as densenet to preserve the previous model for comparison
 checkpoint = ModelCheckpoint(
-    "model/chest_xray_model.h5", 
+    "model/chest_xray_densenet121.h5", 
     monitor='val_accuracy', 
     save_best_only=True, 
     mode='max', 
@@ -127,9 +128,10 @@ model.fit(
     class_weight=class_weights
 )
 
-# PHASE 2: Unfreeze top 20 layers for fine-tuning
+# PHASE 2: Unfreeze top layers for fine-tuning
+# DenseNet121 is deep (400+ layers), so unfreezing top 50 is safe and effective
 base_model.trainable = True
-for layer in base_model.layers[:-20]:
+for layer in base_model.layers[:-50]:
     layer.trainable = False
 
 # Recompile with a very low learning rate for gentle fine-tuning
@@ -139,7 +141,7 @@ model.compile(
     metrics=['accuracy']
 )
 
-print("\n--- PHASE 2: Fine-tuning top 20 layers of base model ---")
+print("\n--- PHASE 2: Fine-tuning top 50 layers of base model ---")
 model.fit(
     train_data,
     validation_data=val_data,

@@ -15,6 +15,7 @@ def apply_clahe(img_array):
     return cv2.cvtColor(equalized, cv2.COLOR_GRAY2RGB)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Switched back to the MobileNet model temporarily while DenseNet121 trains
 MODEL_PATH = os.path.join(BASE_DIR, "model", "chest_xray_model.h5")
 
 print(f"Loading model from {MODEL_PATH}...")
@@ -33,7 +34,10 @@ def predict_image(image_bytes):
     img_array = img_array_clahe / 255.0
     img_array = np.expand_dims(img_array, axis=0)
     
-    prediction = model.predict(img_array)[0][0]
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        prediction = model.predict(img_array, verbose=0)[0][0]
     
     label = "PNEUMONIA" if prediction > 0.5 else "NORMAL"
     confidence = float(prediction) if prediction > 0.5 else float(1 - prediction)
